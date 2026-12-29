@@ -2,14 +2,18 @@
 
     python build_mg.py <anm_mg_municipios.xlsx> <relatorio_consolidado.docx>
 
-Reads the workbook (sheet MG_todos_alvo: one row per active ANM process for the seven
-strategic minerals) and the consolidated report, and writes:
+Reads the workbook (sheet MG_todos_alvo: one row per SIGMINE polygon of an active ANM
+process for the seven strategic minerals) and the consolidated report, and writes:
 
     data/mg/resumo.json             mineral x phase totals (the report's table 2)
     data/mg/municipios.json         processes per municipality, mineral and phase
     data/mg/municipios-mg.geojson   IBGE municipal mesh for MG (fetched once, cached)
-    data/mg/processos-minerais-estrategicos-mg.csv
+    data/mg/processos-minerais-estrategicos-mg.csv   (one row per polygon)
     mg.html                         the report as a page of the site
+
+A process can have several polygons. Counts are of distinct process numbers; areas add up
+every polygon. The report's text is corrected by data/mg/errata.json, a list of exact
+replacements: the build stops if one no longer matches the report.
 
 Holder names (NOME) are published for legal entities only. Natural persons' names are
 left out (see HOLDER_RULES): the site never names a person it has not notified. Every
@@ -120,17 +124,31 @@ def read_processes(xlsx):
     return out
 
 
-def summarise(procs):
-    by = {key: {"n": 0, "area": 0.0, "desde2020": 0, "fases": Counter(), "area_fases": Counter(),
+def first_polygons(rows):
+    """One row per process number, after checking that its polygons agree on what is counted."""
+    first = {}
+    for p in rows:
+        q = first.setdefault(p["PROCESSO"], p)
+        for c in ("MINERAL_ALVO", "FASE", "ANO", "MUNICIPIO_DOM"):
+            if p[c] != q[c]:
+                sys.exit(f"process {p['PROCESSO']}: polygons disagree on {c}: {q[c]!r}, {p[c]!r}")
+    return list(first.values())
+
+
+def summarise(rows):
+    by = {key: {"n": 0, "poligonos": 0, "area": 0.0, "desde2020": 0, "fases": Counter(), "area_fases": Counter(),
                 "grupos": Counter()} for key, _, _ in MINERALS}
-    for p in procs:
+    for p in rows:
         s = by[KEY_BY_LABEL[p["MINERAL_ALVO"]]]
         a = float(p["AREA_HA"] or 0)
-        s["n"] += 1
+        s["poligonos"] += 1
         s["area"] += a
+        s["area_fases"][p["FASE"]] += a
+    for p in first_polygons(rows):
+        s = by[KEY_BY_LABEL[p["MINERAL_ALVO"]]]
+        s["n"] += 1
         s["desde2020"] += int(p["ANO"] or 0) >= 2020
         s["fases"][p["FASE"]] += 1
-        s["area_fases"][p["FASE"]] += a
         s["grupos"][GROUP_OF.get(p["FASE"], "outros")] += 1
     return by
 
@@ -138,7 +156,7 @@ def summarise(procs):
 def municipalities(procs, ibge_list):
     code = {m["nome"]: str(m["id"]) for m in ibge_list}
     out = defaultdict(lambda: {"nome": "", "m": {}})
-    missing = Counter()
+    missing, seen = Counter(), set()
     for p in procs:
         name = NAME_FIX.get(p["MUNICIPIO_DOM"], p["MUNICIPIO_DOM"])
         c = code.get(name)
@@ -149,7 +167,9 @@ def municipalities(procs, ibge_list):
         rec["nome"] = name
         key = KEY_BY_LABEL[p["MINERAL_ALVO"]]
         cell = rec["m"].setdefault(key, [0, 0, 0, 0, 0.0])   # pesquisa, lavra, disp., outros, ha
-        cell[GROUPS.index(GROUP_OF.get(p["FASE"], "outros"))] += 1
+        if p["PROCESSO"] not in seen:
+            seen.add(p["PROCESSO"])
+            cell[GROUPS.index(GROUP_OF.get(p["FASE"], "outros"))] += 1
         cell[4] = round(cell[4] + float(p["AREA_HA"] or 0), 2)
     return dict(out), missing
 
@@ -252,6 +272,15 @@ def render_report(blocks):
     return title, byline, "\n".join(body), toc
 
 
+def apply_errata(body, errata):
+    for c in errata["correcoes"]:
+        if body.count(c["de"]) != 1:
+            sys.exit(f"errata, section {c['secao']}: expected one match for {c['de']!r}, "
+                     f"found {body.count(c['de'])}")
+        body = body.replace(c["de"], c["para"])
+    return body
+
+
 PAGE = """<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -303,6 +332,7 @@ PAGE = """<!doctype html>
   .downloads a{padding:8px 14px;border:1px solid var(--soma-line);text-decoration:none;font-size:14px;font-weight:600}
   .downloads a:hover{border-color:var(--soma-navy)}
   .lang-note{font-size:14px;background:var(--soma-mint-soft);border-left:4px solid var(--soma-mint);padding:10px 14px;margin:0 0 28px}
+  .errata{font-size:14px!important;border:1px solid var(--soma-line);border-left:4px solid var(--soma-navy);padding:10px 14px;margin:0 0 28px}
   /* chart: share of each mineral's processes by phase group */
   .chart{margin:1.4em 0 2em;
     --ph-pesquisa:#2a78d6;--ph-lavra:#eb6834;--ph-disponibilidade:#1baf7a;--ph-outros:#b4b2a9}
@@ -344,6 +374,7 @@ PAGE = """<!doctype html>
   </nav>
   <article>
     <p class="lang-note" data-lang="en" hidden>This report is available in Portuguese only. Figures, the chart and the map labels follow the language switch.</p>
+    <p class="errata"><span data-lang="pt"><b>Correção de __ERRATA__.</b> A versão original deste relatório contava polígonos como processos. Os __POLY__ polígonos da extração correspondem a __N__ processos distintos, e as contagens do texto, das tabelas, do gráfico e do mapa foram refeitas; as áreas não mudaram. Foi corrigida também a afirmação de que mais de 85% dos processos de cada mineral estavam em fase de pesquisa, que não valia para manganês, níquel e cobre, e a contagem de manganês em Congonhas. <a href="data/mg/errata.json">Lista completa das alterações (.json)</a></span><span data-lang="en" hidden><b>Correction, __ERRATA__.</b> The original version of this report counted polygons as processes. The extract's __POLY_EN__ polygons belong to __N_EN__ distinct processes, and the counts in the text, tables, chart and map have been redone; areas are unchanged. Also corrected: the statement that more than 85% of each mineral's processes were at the exploration stage, which did not hold for manganese, nickel and copper, and the manganese count for Congonhas. <a href="data/mg/errata.json">Full list of changes (.json, in Portuguese)</a></span></p>
     <div class="tiles">
       <div class="tile"><div class="k"><span data-lang="pt">Processos ativos</span><span data-lang="en" hidden>Active processes</span></div><div class="v">__N__</div><div class="n"><span data-lang="pt">sete minerais, MG</span><span data-lang="en" hidden>seven minerals, MG</span></div></div>
       <div class="tile"><div class="k"><span data-lang="pt">Área requerida</span><span data-lang="en" hidden>Area under title</span></div><div class="v">__AREA__</div><div class="n"><span data-lang="pt">milhões de hectares</span><span data-lang="en" hidden>million hectares</span></div></div>
@@ -358,7 +389,7 @@ __BODY__
     <h2 class="label" id="s-dados"><span data-lang="pt">Dados e downloads</span><span data-lang="en" hidden>Data and downloads</span></h2>
     <p><span data-lang="pt">Os números desta página vêm da extração do SIGMINE feita pelo Observatório em __EXTRACT__. No CSV e no mapa aparecem os nomes dos titulares que são empresas ou órgãos públicos; os de pessoas físicas não são republicados. Cada processo pode ser consultado no Cadastro Mineiro da ANM pelo seu número.</span><span data-lang="en" hidden>The figures on this page come from the Observatory's SIGMINE extract of __EXTRACT__. The CSV and the map show holders that are companies or public bodies; natural persons' names are not republished. Every process can be looked up by number in ANM's Cadastro Mineiro.</span></p>
     <div class="downloads">
-      <a href="data/mg/processos-minerais-estrategicos-mg.csv" download>Processos (.csv)</a>
+      <a href="data/mg/processos-minerais-estrategicos-mg.csv" download><span data-lang="pt">Processos, por polígono (.csv)</span><span data-lang="en" hidden>Processes, by polygon (.csv)</span></a>
       <a href="data/mg/resumo.json">Resumo (.json)</a>
       <a href="data/mg/municipios.json">Municípios (.json)</a>
       <a href="mg-mapa.html"><span data-lang="pt">Mapa interativo</span><span data-lang="en" hidden>Interactive map</span></a>
@@ -419,12 +450,12 @@ __BODY__
     var t0 = performance.now();
     fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
       if (typeof d.count !== "number") throw new Error("resposta");
-      var ms = Math.round(performance.now() - t0), diff = d.count - RESUMO.total.n, l = L();
+      var ms = Math.round(performance.now() - t0), diff = d.count - RESUMO.total.poligonos, l = L();
       box.className = "live ok";
       txt.innerHTML = l === "pt"
-        ? "<b>API da ANM conectada</b> · agora há <b>" + fmt(d.count) + "</b> processos ativos destes minerais em MG (" +
+        ? "<b>API da ANM conectada</b> · agora há <b>" + fmt(d.count) + "</b> polígonos de processos ativos destes minerais em MG (" +
           (diff === 0 ? "igual à" : (diff > 0 ? "+" : "") + fmt(diff) + " em relação à") + " extração de " + RESUMO.extracao + ") · " + ms + " ms"
-        : "<b>ANM API connected</b> · <b>" + fmt(d.count) + "</b> active processes for these minerals in MG right now (" +
+        : "<b>ANM API connected</b> · <b>" + fmt(d.count) + "</b> polygons of active processes for these minerals in MG right now (" +
           (diff === 0 ? "same as" : (diff > 0 ? "+" : "") + fmt(diff) + " against") + " the " + RESUMO.extracao + " extract) · " + ms + " ms";
     }).catch(function () {
       box.className = "live err";
@@ -462,6 +493,7 @@ def main():
     if missing:
         print("municipalities not matched to IBGE:", dict(missing))
 
+    total_poly = len(procs)
     total_n = sum(s["n"] for s in by.values())
     total_area = sum(s["area"] for s in by.values())
     resumo = {
@@ -471,10 +503,10 @@ def main():
         "api": "https://geo.anm.gov.br/arcgis/rest/services/SIGMINE/dados_anm/MapServer/0",
         "grupos": GROUPS,
         "titular_regras": HOLDER_RULES,
-        "total": {"n": total_n, "area_ha": round(total_area)},
+        "total": {"n": total_n, "poligonos": total_poly, "area_ha": round(total_area)},
         "minerais": [{
             "chave": key, "nome": label, "subs": subs,
-            "n": by[key]["n"], "area_ha": round(by[key]["area"]),
+            "n": by[key]["n"], "poligonos": by[key]["poligonos"], "area_ha": round(by[key]["area"]),
             "desde2020": by[key]["desde2020"],
             "grupos": [by[key]["grupos"][g] for g in GROUPS],
             "fases": {f: [n, round(by[key]["area_fases"][f])] for f, n in by[key]["fases"].most_common()},
@@ -494,6 +526,8 @@ def main():
             w.writerow([p.get(c) if p.get(c) is not None else "" for c in cols] + list(holder(p.get("NOME"))))
 
     title, byline, body, toc = render_report(docx_blocks(report))
+    errata = json.loads((OUT / "errata.json").read_text(encoding="utf-8"))
+    body = apply_errata(body, errata)
     byline = byline.replace("Oct 17, 2026", "17 out. 2026").replace("@Bernardo", "Bernardo Máximo Munayer")
     conc = sum(s["fases"]["CONCESSÃO DE LAVRA"] for s in by.values())
     pesq = sum(s["grupos"]["pesquisa"] for s in by.values())
@@ -501,6 +535,10 @@ def main():
             .replace("__TITLE__", esc(title))
             .replace("__BYLINE__", esc(byline))
             .replace("__TOC__", "\n    ".join(f'<a href="#{sid}">{esc(t)}</a>' for sid, t in toc))
+            .replace("__ERRATA__", errata["data"])
+            .replace("__POLY__", f"{total_poly:,}".replace(",", "."))
+            .replace("__POLY_EN__", f"{total_poly:,}")
+            .replace("__N_EN__", f"{total_n:,}")
             .replace("__N__", f"{total_n:,}".replace(",", "."))
             .replace("__AREA__", f"{total_area / 1e6:.2f}".replace(".", ","))
             .replace("__PESQ__", f"{100 * pesq / total_n:.0f}%")
@@ -511,9 +549,9 @@ def main():
     (ROOT / "mg.html").write_text(page, encoding="utf-8")
 
     for m in resumo["minerais"]:
-        print(f'{m["nome"]:13} {m["n"]:5} proc  {m["area_ha"]:>9} ha  grupos {m["grupos"]}  desde2020 {m["desde2020"]}')
-    print("total", total_n, round(total_area), "| municipalities", len(muni), "| concessions", conc)
-    kinds = Counter(holder(p.get("NOME"))[1] for p in procs)
+        print(f'{m["nome"]:13} {m["n"]:5} proc {m["poligonos"]:5} polig  {m["area_ha"]:>9} ha  grupos {m["grupos"]}  desde2020 {m["desde2020"]}')
+    print("total", total_n, "polygons", total_poly, round(total_area), "| municipalities", len(muni), "| concessions", conc)
+    kinds = Counter(holder(p.get("NOME"))[1] for p in first_polygons(procs))
     print("holders per process:", dict(kinds))
 
 

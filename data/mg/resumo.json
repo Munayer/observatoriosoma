@@ -14,7 +14,8 @@
   "empresa": "\\b(LTDA|LIMITADA|EIRELI|EIRELLI|EIRELLE|SLU|CIA|COMPANHIA|MINERA\\w*|MINERIOS?|MINERAIS|METAIS|METALS?|METALURG\\w*|MINING|MINES|MINERALS|RESOURCES|RECURSOS|HOLDINGS?|PARTICIPA\\w*|EMPREENDIMENTOS?|GEOLOGIA|GEOLOGICA|PESQUISAS|CONSTRU\\w*|INDUSTRIA\\w*|COMERCIO|SERVICOS|TERRAPLENAGEM|PAVIMENTA\\w*|INVESTIMENTOS?|INCORPORA\\w*|INC|CORP\\w*|LIMITED|LTD|GMBH|PTY|EXPLORATION|VENTURES|CAPITAL|GROUP|GRUPO|NEGOCIOS|CONSULTORIA|ASSESSORIA|INTERMEDIA\\w*|TRADING|REFRATARIOS|COOPERATIVA|ASSOCIA\\w*|SOCIEDADE|PREFEITURA|MUNICIPIO|DEPARTAMENTO|INSTITUTO|FUNDACAO|UNIVERSIDADE|CONSORCIO|SECRETARIA)\\b|S\\.A\\.?|S/A|(?<!DE )\\bS ?A$|(?<!DE )\\bSA [A-Z]+$"
  },
  "total": {
-  "n": 3995,
+  "n": 3891,
+  "poligonos": 3995,
   "area_ha": 4884116
  },
  "minerais": [
@@ -25,22 +26,23 @@
     "MINÉRIO DE LÍTIO",
     "LÍTIO"
    ],
-   "n": 2106,
+   "n": 2074,
+   "poligonos": 2106,
    "area_ha": 2822788,
-   "desde2020": 1941,
+   "desde2020": 1914,
    "grupos": [
-    2068,
+    2036,
     15,
     23,
     0
    ],
    "fases": {
     "AUTORIZAÇÃO DE PESQUISA": [
-     1928,
+     1927,
      2654860
     ],
     "REQUERIMENTO DE PESQUISA": [
-     140,
+     109,
      127254
     ],
     "APTO PARA DISPONIBILIDADE": [
@@ -73,30 +75,31 @@
     "MANGANÊS",
     "FERRO MANGANÊS"
    ],
-   "n": 902,
+   "n": 856,
+   "poligonos": 902,
    "area_ha": 848735,
-   "desde2020": 246,
+   "desde2020": 244,
    "grupos": [
-    683,
-    143,
-    76,
+    646,
+    139,
+    71,
     0
    ],
    "fases": {
     "AUTORIZAÇÃO DE PESQUISA": [
-     535,
+     534,
      600113
     ],
     "REQUERIMENTO DE PESQUISA": [
-     148,
+     112,
      116956
     ],
     "REQUERIMENTO DE LAVRA": [
-     82,
+     78,
      31022
     ],
     "DISPONIBILIDADE": [
-     61,
+     56,
      56201
     ],
     "CONCESSÃO DE LAVRA": [
@@ -119,22 +122,23 @@
    "subs": [
     "TERRAS RARAS"
    ],
-   "n": 537,
+   "n": 522,
+   "poligonos": 537,
    "area_ha": 608832,
-   "desde2020": 523,
+   "desde2020": 508,
    "grupos": [
-    529,
+    514,
     8,
     0,
     0
    ],
    "fases": {
     "AUTORIZAÇÃO DE PESQUISA": [
-     455,
+     451,
      548242
     ],
     "REQUERIMENTO DE PESQUISA": [
-     74,
+     63,
      54333
     ],
     "REQUERIMENTO DE LAVRA": [
@@ -154,11 +158,12 @@
     "MINÉRIO DE NIÓBIO",
     "NIÓBIO"
    ],
-   "n": 236,
+   "n": 234,
+   "poligonos": 236,
    "area_ha": 366705,
-   "desde2020": 185,
+   "desde2020": 183,
    "grupos": [
-    223,
+    221,
     8,
     5,
     0
@@ -169,7 +174,7 @@
      336885
     ],
     "REQUERIMENTO DE PESQUISA": [
-     16,
+     14,
      20207
     ],
     "REQUERIMENTO DE LAVRA": [
@@ -197,13 +202,14 @@
     "MINÉRIO DE NÍQUEL",
     "NÍQUEL"
    ],
-   "n": 115,
+   "n": 107,
+   "poligonos": 115,
    "area_ha": 111159,
-   "desde2020": 25,
+   "desde2020": 22,
    "grupos": [
-    94,
+    87,
     6,
-    15,
+    14,
     0
    ],
    "fases": {
@@ -212,11 +218,11 @@
      79526
     ],
     "REQUERIMENTO DE PESQUISA": [
-     20,
+     13,
      10045
     ],
     "DISPONIBILIDADE": [
-     13,
+     12,
      16762
     ],
     "CONCESSÃO DE LAVRA": [
@@ -240,11 +246,12 @@
     "MINÉRIO DE COBRE",
     "COBRE"
    ],
-   "n": 94,
+   "n": 93,
+   "poligonos": 94,
    "area_ha": 119470,
-   "desde2020": 40,
+   "desde2020": 39,
    "grupos": [
-    80,
+    79,
     3,
     10,
     1
@@ -255,7 +262,7 @@
      93308
     ],
     "REQUERIMENTO DE PESQUISA": [
-     10,
+     9,
      7860
     ],
     "DISPONIBILIDADE": [
@@ -283,6 +290,7 @@
     "MINÉRIO DE COBALTO"
    ],
    "n": 5,
+   "poligonos": 5,
    "area_ha": 6427,
    "desde2020": 5,
    "grupos": [

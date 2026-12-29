@@ -1,0 +1,238 @@
+{
+ "data": "29/12/2026",
+ "relatorio": "17/10/2026",
+ "motivo": "A versão original contava registros (polígonos) do SIGMINE como processos: 3.995 registros correspondem a 3.891 processos distintos. Corrige também a afirmação de que mais de 85% dos processos de cada grupo estavam em pesquisa e a contagem de manganês em Congonhas, que incluía dois processos de Congonhas do Norte.",
+ "base": "data/mg/processos-minerais-estrategicos-mg.csv",
+ "correcoes": [
+  {
+   "secao": "1",
+   "de": "contendo 55.002 polígonos de processos ativos no estado.",
+   "para": "contendo 55.002 polígonos de processos ativos no estado. Um mesmo processo pode ter mais de um polígono; neste relatório, cada número de processo é contado uma única vez, e as áreas somam todos os polígonos."
+  },
+  {
+   "secao": "3",
+   "de": "somam 3.995 processos ativos e cerca de 4,88 milhões de hectares, pouco mais de 7% dos processos do estado,",
+   "para": "somam 3.891 processos ativos, representados por 3.995 polígonos, e cerca de 4,88 milhões de hectares, pouco mais de 7% dos polígonos de processos ativos do estado,"
+  },
+  {
+   "secao": "3",
+   "de": "em cada grupo, mais de 85% dos processos estão nas fases de requerimento ou autorização de pesquisa,",
+   "para": "em todos os grupos, pelo menos três quartos dos processos estão nas fases de requerimento ou autorização de pesquisa (mais de 94% em lítio, terras raras, nióbio e cobalto, 84,9% em cobre, 81,3% em níquel e 75,5% em manganês),"
+  },
+  {
+   "secao": "3",
+   "de": "A única exceção parcial é o manganês,",
+   "para": "A principal exceção parcial é o manganês,"
+  },
+  {
+   "secao": "3",
+   "de": "<td>Lítio</td><td class=num>2.106</td><td class=num>2.822.788</td><td class=num>2.068</td><td class=num>15 (4 concessões)</td><td class=num>23</td><td class=num>1.941 (92%)",
+   "para": "<td>Lítio</td><td class=num>2.074</td><td class=num>2.822.788</td><td class=num>2.036</td><td class=num>15 (4 concessões)</td><td class=num>23</td><td class=num>1.914 (92%)"
+  },
+  {
+   "secao": "3",
+   "de": "<td>Manganês</td><td class=num>902</td><td class=num>848.735</td><td class=num>683</td><td class=num>143 (54 concessões)</td><td class=num>76</td><td class=num>246 (27%)",
+   "para": "<td>Manganês</td><td class=num>856</td><td class=num>848.735</td><td class=num>646</td><td class=num>139 (54 concessões)</td><td class=num>71</td><td class=num>244 (29%)"
+  },
+  {
+   "secao": "3",
+   "de": "<td>Terras raras</td><td class=num>537</td><td class=num>608.832</td><td class=num>529</td><td class=num>8 (nenhuma concessão)</td><td class=num>0</td><td class=num>523 (97%)",
+   "para": "<td>Terras raras</td><td class=num>522</td><td class=num>608.832</td><td class=num>514</td><td class=num>8 (nenhuma concessão)</td><td class=num>0</td><td class=num>508 (97%)"
+  },
+  {
+   "secao": "3",
+   "de": "<td>Nióbio</td><td class=num>236</td><td class=num>366.705</td><td class=num>223</td><td class=num>8 (1 concessão)</td><td class=num>5</td><td class=num>185 (78%)",
+   "para": "<td>Nióbio</td><td class=num>234</td><td class=num>366.705</td><td class=num>221</td><td class=num>8 (1 concessão)</td><td class=num>5</td><td class=num>183 (78%)"
+  },
+  {
+   "secao": "3",
+   "de": "<td>Níquel</td><td class=num>115</td><td class=num>111.159</td><td class=num>94</td><td class=num>6 (4 concessões)</td><td class=num>15</td><td class=num>25 (22%)",
+   "para": "<td>Níquel</td><td class=num>107</td><td class=num>111.159</td><td class=num>87</td><td class=num>6 (4 concessões)</td><td class=num>14</td><td class=num>22 (21%)"
+  },
+  {
+   "secao": "3",
+   "de": "<td>Cobre</td><td class=num>94</td><td class=num>119.470</td><td class=num>80</td><td class=num>3 (3 concessões)</td><td class=num>10</td><td class=num>40 (43%)",
+   "para": "<td>Cobre</td><td class=num>93</td><td class=num>119.470</td><td class=num>79</td><td class=num>3 (3 concessões)</td><td class=num>10</td><td class=num>39 (42%)"
+  },
+  {
+   "secao": "4",
+   "de": "com 2.106 processos ativos",
+   "para": "com 2.074 processos ativos"
+  },
+  {
+   "secao": "4",
+   "de": "<td>Autorização de pesquisa</td><td class=num>1.928</td><td class=num>2.654.860",
+   "para": "<td>Autorização de pesquisa</td><td class=num>1.927</td><td class=num>2.654.860"
+  },
+  {
+   "secao": "4",
+   "de": "<td>Requerimento de pesquisa</td><td class=num>140</td><td class=num>127.254",
+   "para": "<td>Requerimento de pesquisa</td><td class=num>109</td><td class=num>127.254"
+  },
+  {
+   "secao": "4",
+   "de": "Araçuaí (95 processos)",
+   "para": "Araçuaí (94 processos)"
+  },
+  {
+   "secao": "4",
+   "de": "Caraí (52), Taiobeiras (51), Itambacuri (49) e Almenara (47)",
+   "para": "Taiobeiras (51), Caraí (50), Itambacuri (48), Almenara (46) e Minas Novas (46)"
+  },
+  {
+   "secao": "4",
+   "de": "Foxfire Metals detém 304 alvarás",
+   "para": "Foxfire Metals detém 303 processos"
+  },
+  {
+   "secao": "4",
+   "de": "Atlas Lítio Brasil 75, Rio Tinto Desenvolvimentos Minerais 53, RBR Mineradora 49, Mars Mines Brasil 47,",
+   "para": "Atlas Lítio Brasil 74, Rio Tinto Desenvolvimentos Minerais 53, RBR Mineradora 47, Mars Mines Brasil 47,"
+  },
+  {
+   "secao": "5",
+   "de": "são 902 processos e 848 mil hectares, dos quais 54 concessões de lavra, 82 requerimentos de lavra",
+   "para": "são 856 processos e 849 mil hectares, dos quais 54 concessões de lavra, 78 requerimentos de lavra"
+  },
+  {
+   "secao": "5",
+   "de": "<td>Autorização de pesquisa</td><td class=num>535</td><td class=num>600.113",
+   "para": "<td>Autorização de pesquisa</td><td class=num>534</td><td class=num>600.113"
+  },
+  {
+   "secao": "5",
+   "de": "<td>Requerimento de pesquisa</td><td class=num>148</td><td class=num>116.956",
+   "para": "<td>Requerimento de pesquisa</td><td class=num>112</td><td class=num>116.956"
+  },
+  {
+   "secao": "5",
+   "de": "<td>Requerimento de lavra</td><td class=num>82</td><td class=num>31.022",
+   "para": "<td>Requerimento de lavra</td><td class=num>78</td><td class=num>31.022"
+  },
+  {
+   "secao": "5",
+   "de": "<td>Apto para disponibilidade e Disponibilidade</td><td class=num>76</td><td class=num>75.044",
+   "para": "<td>Apto para disponibilidade e Disponibilidade</td><td class=num>71</td><td class=num>75.044"
+  },
+  {
+   "secao": "5",
+   "de": "Diamantina (58 processos), Rio Pardo de Minas (32), Conselheiro Lafaiete (30), Santana de Pirapama (24), Santana do Riacho (22), Monjolos (21), Entre Rios de Minas (18), Montalvânia (17), Itamarandiba (16) e Salto da Divisa (16).",
+   "para": "Diamantina (54 processos), Conselheiro Lafaiete (30), Rio Pardo de Minas (28), Santana de Pirapama (23), Monjolos (20), Santana do Riacho (18), Entre Rios de Minas (17), Montalvânia (17) e Salto da Divisa (16)."
+  },
+  {
+   "secao": "5",
+   "de": "CIDEF do Brasil 19, Maringá Ferro-Liga 17, Tratex Mineração 12, Mineração Conselheiro Mata 11, Bemisa Holding 10 e Ferlig Ferro Liga 10,",
+   "para": "CIDEF do Brasil 18, Maringá Ferro-Liga 17, Tratex Mineração 11, Mineração Conselheiro Mata 11 e Ferlig Ferro Liga 10,"
+  },
+  {
+   "secao": "5",
+   "de": "áreas já em disponibilidade (76)",
+   "para": "áreas já em disponibilidade (71)"
+  },
+  {
+   "secao": "6",
+   "de": "concentram 537 processos",
+   "para": "concentram 522 processos"
+  },
+  {
+   "secao": "6",
+   "de": "455 deles já convertidos",
+   "para": "451 deles já convertidos"
+  },
+  {
+   "secao": "6",
+   "de": "<td>Autorização de pesquisa</td><td class=num>455</td><td class=num>548.242",
+   "para": "<td>Autorização de pesquisa</td><td class=num>451</td><td class=num>548.242"
+  },
+  {
+   "secao": "6",
+   "de": "<td>Requerimento de pesquisa</td><td class=num>74</td><td class=num>54.333",
+   "para": "<td>Requerimento de pesquisa</td><td class=num>63</td><td class=num>54.333"
+  },
+  {
+   "secao": "6",
+   "de": "Poços de Caldas (47), Caldas (36), Patos de Minas (28), Andradas (26),",
+   "para": "Poços de Caldas (45), Caldas (36), Andradas (26), Patos de Minas (24),"
+  },
+  {
+   "secao": "6",
+   "de": "Itacambira (13)",
+   "para": "Itacambira (12)"
+  },
+  {
+   "secao": "6",
+   "de": "Viridis Mineração (29), RCO Mineração (29)",
+   "para": "RCO Mineração (29), Viridis Mineração (28)"
+  },
+  {
+   "secao": "7",
+   "de": "tem em Minas Gerais 236 processos",
+   "para": "tem em Minas Gerais 234 processos"
+  },
+  {
+   "secao": "7",
+   "de": "<td>Requerimento de pesquisa</td><td class=num>16</td><td class=num>20.207",
+   "para": "<td>Requerimento de pesquisa</td><td class=num>14</td><td class=num>20.207"
+  },
+  {
+   "secao": "7",
+   "de": "Patrocínio (13), Sacramento (12), Perdizes",
+   "para": "Sacramento (12), Patrocínio (11), Perdizes"
+  },
+  {
+   "secao": "8",
+   "de": "O níquel tem 115 processos",
+   "para": "O níquel tem 107 processos"
+  },
+  {
+   "secao": "8",
+   "de": "<td>Requerimento de pesquisa</td><td class=num>20</td><td class=num>10.045",
+   "para": "<td>Requerimento de pesquisa</td><td class=num>13</td><td class=num>10.045"
+  },
+  {
+   "secao": "8",
+   "de": "<td>Apto para disponibilidade e Disponibilidade</td><td class=num>15</td><td class=num>20.144",
+   "para": "<td>Apto para disponibilidade e Disponibilidade</td><td class=num>14</td><td class=num>20.144"
+  },
+  {
+   "secao": "8",
+   "de": "apenas 22% dos processos de níquel",
+   "para": "apenas 21% dos processos de níquel"
+  },
+  {
+   "secao": "9",
+   "de": "O cobre tem 94 processos",
+   "para": "O cobre tem 93 processos"
+  },
+  {
+   "secao": "9",
+   "de": "<td>Requerimento de pesquisa</td><td class=num>10</td><td class=num>7.860",
+   "para": "<td>Requerimento de pesquisa</td><td class=num>9</td><td class=num>7.860"
+  },
+  {
+   "secao": "9",
+   "de": "com 43% posteriores a 2020",
+   "para": "com 42% posteriores a 2020"
+  },
+  {
+   "secao": "10",
+   "de": "considerando todos os processos que interceptam o território municipal.",
+   "para": "considerando todos os processos que interceptam o território municipal. A última coluna conta processos; as demais contagens são as da planilha original, por registro (polígono), e aguardam recálculo."
+  },
+  {
+   "secao": "10",
+   "de": "Manganês, 8 processos, 3 concessões",
+   "para": "Manganês, 6 processos, 3 concessões"
+  },
+  {
+   "secao": "10",
+   "de": "Lítio, 52 processos em pesquisa",
+   "para": "Lítio, 47 processos em pesquisa"
+  },
+  {
+   "secao": "10",
+   "de": "Manganês, 12 processos, 2 com direito",
+   "para": "Manganês, 10 processos, 2 com direito"
+  }
+ ]
+}
