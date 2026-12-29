@@ -297,8 +297,8 @@
     if (!liveCounts) return;
     var l = L_(), box = document.getElementById("api"), tot = 0, totX = 0;
     var rows = RESUMO.minerais.map(function (m) {
-      var now = liveCounts[m.chave], d = now - m.n; tot += now; totX += m.n;
-      return "<tr><td>" + m.nome + '</td><td class="num">' + fmt(m.n) + '</td><td class="num">' + fmt(now) +
+      var now = liveCounts[m.chave], d = now - m.poligonos; tot += now; totX += m.poligonos;
+      return "<tr><td>" + m.nome + '</td><td class="num">' + fmt(m.poligonos) + '</td><td class="num">' + fmt(now) +
         '</td><td class="num ' + (d < 0 ? "d-neg" : d > 0 ? "d-pos" : "") + '">' + (d > 0 ? "+" : "") + fmt(d) + "</td></tr>";
     }).join("");
     var lc = liveCache[current];
@@ -307,7 +307,7 @@
     document.getElementById("api-body").innerHTML =
       "<div>" + (l === "pt" ? "Contagem respondida em " : "Count answered in ") + checkMs + " ms" +
       (lc ? " · " + fmt(lc.features.length) + (l === "pt" ? " polígonos carregados em " : " polygons loaded in ") + lc.ms + " ms" : "") +
-      "</div><table><thead><tr><th>Mineral</th><th class=\"num\">16/10</th><th class=\"num\">" + (l === "pt" ? "Agora" : "Now") +
+      "</div><table><thead><tr><th>" + (l === "pt" ? "Polígonos" : "Polygons") + "</th><th class=\"num\">16/10</th><th class=\"num\">" + (l === "pt" ? "Agora" : "Now") +
       '</th><th class="num">Δ</th></tr></thead><tbody>' + rows +
       '<tr><th>Total</th><th class="num">' + fmt(totX) + '</th><th class="num">' + fmt(tot) + '</th><th class="num">' +
       (tot - totX > 0 ? "+" : "") + fmt(tot - totX) + "</th></tr></tbody></table>" +
@@ -358,9 +358,9 @@
   document.addEventListener("soma:lang", function () { legend(); showMuni(); apiReport(); });
 
   Promise.all([
-    fetch("data/mg/resumo.json?v=20261027d").then(function (r) { return r.json(); }),
-    fetch("data/mg/municipios.json?v=20261027d").then(function (r) { return r.json(); }),
-    fetch("data/mg/municipios-mg.geojson?v=20261027d").then(function (r) { return r.json(); })
+    fetch("data/mg/resumo.json?v=20261229a").then(function (r) { return r.json(); }),
+    fetch("data/mg/municipios.json?v=20261229a").then(function (r) { return r.json(); }),
+    fetch("data/mg/municipios-mg.geojson?v=20261229a").then(function (r) { return r.json(); })
   ]).then(function (all) {
     RESUMO = all[0]; MUNI = all[1]; MESH = all[2];
     current = fromHash();
