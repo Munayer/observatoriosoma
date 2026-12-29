@@ -1,7 +1,7 @@
 {
  "data": "29/12/2026",
  "relatorio": "17/10/2026",
- "motivo": "A versão original contava registros (polígonos) do SIGMINE como processos: 3.995 registros correspondem a 3.891 processos distintos. Corrige também a afirmação de que mais de 85% dos processos de cada grupo estavam em pesquisa e a contagem de manganês em Congonhas, que incluía dois processos de Congonhas do Norte.",
+ "motivo": "A versão original contava registros (polígonos) do SIGMINE como processos: 3.995 registros correspondem a 3.891 processos distintos. Corrige também a afirmação de que mais de 85% dos processos de cada grupo estavam em pesquisa e a contagem de manganês em Congonhas, que incluía dois processos de Congonhas do Norte. Corrige, por fim, três afirmações que a base não sustenta: a cronologia dos protocolos de lítio, terras raras e nióbio (seção 3) e o número de requerimentos de lavra de nióbio da Companhia Brasileira de Metalurgia e Mineração e da Araxá Metals (seção 7).",
  "base": "data/mg/processos-minerais-estrategicos-mg.csv",
  "correcoes": [
   {
@@ -53,6 +53,11 @@
    "secao": "3",
    "de": "<td>Cobre</td><td class=num>94</td><td class=num>119.470</td><td class=num>80</td><td class=num>3 (3 concessões)</td><td class=num>10</td><td class=num>40 (43%)",
    "para": "<td>Cobre</td><td class=num>93</td><td class=num>119.470</td><td class=num>79</td><td class=num>3 (3 concessões)</td><td class=num>10</td><td class=num>39 (42%)"
+  },
+  {
+   "secao": "3",
+   "de": "concentrada em 2021 e 2022, que explica",
+   "para": "com auge em 2023 no lítio (62% dos processos), em 2023 e 2024 nas terras raras (67%) e, no nióbio, em dois momentos, 2020 (24%) e 2023 e 2024 (36%), que explica"
   },
   {
    "secao": "4",
@@ -178,6 +183,11 @@
    "secao": "7",
    "de": "Patrocínio (13), Sacramento (12), Perdizes",
    "para": "Sacramento (12), Patrocínio (11), Perdizes"
+  },
+  {
+   "secao": "7",
+   "de": "a Companhia Brasileira de Metalurgia e Mineração 4 requerimentos de lavra e a Araxá Metals 5 processos, quatro deles requerimentos de lavra em Araxá e Tapira.",
+   "para": "a Companhia Brasileira de Metalurgia e Mineração 4 processos, dois requerimentos de lavra e dois aptos para disponibilidade, e a Araxá Metals 5 processos, três deles requerimentos de lavra em Araxá e Tapira."
   },
   {
    "secao": "8",
