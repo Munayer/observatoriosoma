@@ -13,8 +13,9 @@ Design contract (read this before changing anything):
 The library therefore never returns a bare number. Detectors return
 ``Observation`` objects, cross-checks return ``Finding`` objects, and both
 carry an ``EvidenceManifest`` recording inputs, algorithm versions, parameters
-and hashes. The audit ledger chains those manifests so that deletion or
-alteration of a past finding is detectable.
+and hashes. The audit ledger chains those manifests and every change to a case, so
+that alteration or deletion is detectable: by itself for past entries, and
+against an anchor held elsewhere for the newest.
 
 Dependency policy: the core has no mandatory geospatial dependencies. numpy is
 required; scipy and scikit-image are used where present and degraded

@@ -29,7 +29,7 @@ from .crosscheck import cadastre as cad
 from .crosscheck.declaration import Declaration
 from .dossier import BRAZIL
 from .geom import geodesic_area_ha
-from .pipeline import RunResult, SiteConfig, run_site
+from .pipeline import RunResult, SiteConfig, elevation_evidence, run_site
 from .providers.synthetic import SyntheticProvider, SyntheticSite
 
 PEERS = [
@@ -226,8 +226,8 @@ def _walk(r: RunResult, spec: SiteSpec, register: CaseRegister) -> None:
         register.save(c)
         return
 
-    c.advance(CaseState.CORROBORATED, "B. Geólogo", "senior technical officer",
-              "confirmed on two independent dates")
+    register.corroborate(c, elevation_evidence(r), "elevation", "B. Geólogo",
+                         "senior technical officer", "excavation confirmed by the DEM difference")
     c.advance(CaseState.NOTIFIED, "C. Fiscal", "inspecting official",
               "notice of observed facts issued to the title holder")
 

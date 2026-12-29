@@ -466,9 +466,10 @@ class Dossier:
             f"- Manifest hash `{m.manifest_hash}`.",
             f"- Preceding ledger entry `{m.prev_hash}`.",
             "- The ledger is append-only and hash-chained: every entry carries the "
-            "hash of its predecessor, so removal or alteration of any earlier entry "
-            "invalidates every later one. The chain may be verified independently "
-            "with `soma ledger verify`.",
+            "hash of its predecessor, so alteration of an entry, or removal of one from "
+            "the middle, invalidates every later one. Removal of the newest entries is "
+            "excluded only by comparison with an anchor held outside this register: "
+            "`soma ledger verify --anchor FILE`.",
             "",
             "## Nature of the evidence",
             "",

@@ -27,6 +27,7 @@ from .crosscheck.declaration import (Declaration, build_peer_stat, cross_filing_
 from .detectors import change, deformation, footprint, volume, water
 from .detectors.base import Observation
 from .dossier import BRAZIL, Dossier, LegalFrame, build_manifest_for_case
+from .evidence import EvidenceManifest
 from .geom import buffer_ring, geodesic_area_ha
 from .providers.base import SceneProvider
 from .providers.synthetic import SyntheticProvider, SyntheticSite
@@ -232,6 +233,7 @@ def run_site(
         jurisdiction=cfg.frame.jurisdiction,
         legal_basis=[b for b in (cfg.frame.extraction_outside_title,
                                  cfg.frame.protected_area) if b],
+        response_window_days=cfg.frame.response_window_days,
     )
     case.findings = [
         {"quantity": o["name"], "value": o["value"], "units": o["units"]}
@@ -425,6 +427,28 @@ def demo_site(provider: SyntheticProvider) -> SiteConfig:
     )
 
 
+def elevation_evidence(r: RunResult) -> EvidenceManifest:
+    """The simulated DEM pair as its own line of evidence.
+
+    The opening manifest rests on optical scenes; this one rests on elevation
+    alone. It shows that ground was removed, not where the title boundary runs.
+    """
+    vol = r.volume_obs
+    if vol is None or vol.reliability != "ok":
+        raise RuntimeError("no reliable elevation difference to corroborate with")
+    m = EvidenceManifest.create(
+        r.site_id, "Does elevation data independently show excavation at this site?",
+        r.case.jurisdiction)
+    for when in (r.footprint_obs[0].acquired, vol.acquired):
+        m.add_dataset(f"SYNTH-DEM_{r.site_id}_{when.isoformat()}",
+                      "soma.providers.synthetic", "simulation — not evidence")
+    m.add_algorithm(vol.detector, params=vol.params)
+    m.add_output("net_excavated_volume_m3", round(vol.value, 1), "m3")
+    m.note_limitation("Shows removal of material anywhere on the site; it does not "
+                      "attribute it to one side of the title boundary.")
+    return m
+
+
 def run_demo(out_dir: str | Path = "data/out", seed: int = 20260819) -> RunResult:
     provider = SyntheticProvider(SyntheticSite(seed=seed))
     cfg = demo_site(provider)
@@ -435,8 +459,8 @@ def run_demo(out_dir: str | Path = "data/out", seed: int = 20260819) -> RunResul
     c = result.case
     c.advance(CaseState.SCREENED, "A. Analista", "remote sensing analyst",
               "footprint outside title exceeds the 5 ha screening threshold")
-    c.advance(CaseState.CORROBORATED, "B. Geólogo", "senior technical officer",
-              "confirmed on two independent dates and against the DEM difference")
+    register.corroborate(c, elevation_evidence(result), "elevation", "B. Geólogo",
+                         "senior technical officer", "excavation confirmed by the DEM difference")
     c.advance(CaseState.NOTIFIED, "C. Fiscal", "inspecting official",
               "notice of observed facts issued to the title holder")
     c.record_response(

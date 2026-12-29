@@ -117,8 +117,21 @@ Eight questions, and it refuses to answer others:
 
 Nothing here returns a bare number. Detectors return `Observation` objects; cross-checks
 return findings; both carry an `EvidenceManifest` recording inputs, algorithm versions,
-parameters and hashes. Manifests are appended to a hash-chained ledger, so deleting or
-editing a past finding is detectable.
+parameters and hashes. Manifests, and every saved change to a case, are appended to a
+hash-chained ledger. Editing an entry, removing one from the middle, or altering a case file
+is detectable from the register itself.
+
+A hash chain cannot show that its newest entries were cut off, or that ledger and case files
+were rewritten together. For that, issue an anchor and leave it with someone outside the
+register (the notified operator, a court, a gazette), then check against it:
+
+```bash
+PYTHONPATH=src python3 -m soma.cli ledger anchor --root data/out/cases > anchor.json
+PYTHONPATH=src python3 -m soma.cli ledger verify --root data/out/cases --anchor anchor.json
+```
+
+An anchor covers only what the ledger held when it was issued. Registers created before
+case changes were chained do not verify, and their cases do not load.
 
 ### What it refuses to do
 
@@ -146,7 +159,9 @@ observed → screened → corroborated → notified → contested → reviewed
 
 - Every transition names a person and a role; automated advancement raises `DueProcessError`.
 - A notice requires a **corroborated** case — a single-sensor detection is not a sufficient
-  basis for a coercive act.
+  basis for a coercive act. Corroboration means a second manifest in the ledger that shares
+  no input with the first; a named officer states its basis and answers for its independence.
+- The response window is at least 30 days, counted from the recorded notification.
 - A case cannot be reviewed while the response window is open.
 - Nothing is public before notification; a notified-but-unresolved case is visible to the
   notified party and to nobody else.
@@ -186,7 +201,7 @@ src/soma/
   portfolio.py       the four-site demonstration
   dashboard.py       self-contained HTML build
   cli.py             soma demo | ledger | case
-tests/               49 tests; pytest, or tests/run_tests.py with no pytest installed
+tests/               60 tests; pytest, or tests/run_tests.py with no pytest installed
 ```
 
 ---

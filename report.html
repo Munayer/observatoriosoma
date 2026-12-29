@@ -1070,9 +1070,12 @@ substantiated | dismissed | referred → closed</code>.</p>
 <li><strong>No transition without a named human and their role.</strong> Automated advancement raises an
   exception. Software does not advance a case.</li>
 <li><strong>No notice from an uncorroborated case.</strong> A single-sensor detection is not a sufficient
-  basis for a coercive act, so the state machine will not permit one.</li>
+  basis for a coercive act, so the state machine will not permit one. Corroboration requires a
+  second manifest in the ledger that shares no input with the first. The software checks
+  that; a named officer answers for whether the two lines are genuinely independent.</li>
 <li><strong>No review while the response window is open.</strong> The case cannot proceed until the
-  notified party has had the chance to answer or the window has expired.</li>
+  notified party has had the chance to answer or the window has expired. The window is at
+  least 30 days, counted from the recorded notification.</li>
 <li><strong>Nothing is published before notification</strong>, and a case that is notified but unresolved
   is visible to the notified party and to nobody else. Publishing an unresolved allegation
   imposes the reputational penalty before the procedure that is supposed to decide it.</li>
@@ -1088,12 +1091,17 @@ precisely why it is worth demonstrating.</p>
 hashed), algorithms (named and versioned), every parameter, outputs (hashed), stated
 assumptions and stated limitations. The manifest is canonicalised and hashed itself, and
 appended to a hash-chained JSONL ledger in which each entry carries the hash of its
-predecessor. Deleting or editing any past finding invalidates every later one, detectably.</p>
+predecessor. Every saved change to a case is chained in the same way, with a digest of the case
+file. Editing an entry, or removing one from the middle, invalidates every later one, detectably;
+a case file that no longer matches its last entry does not load.</p>
 <p>This is a hash chain, not a blockchain: no consensus, no tokens, no distributed anything.
 Public administration does not need distributed trust; it needs a record it can be held to.
-Where stronger guarantees are wanted, the ledger head can be RFC 3161 timestamped or
-published periodically in an official gazette — which is how notarial practice has solved
-this for a century.</p>
+A chain has one limit that has to be stated: it cannot show that its newest entries were cut
+off, or that the whole register was rewritten. That takes an anchor, the entry count and head
+hash at a given moment, held by someone outside the register. <code>soma ledger anchor</code> issues it
+and <code>soma ledger verify --anchor</code> checks against it. It can be left with the notified operator,
+RFC 3161 timestamped, or published periodically in an official gazette — which is how notarial
+practice has solved this for a century.</p>
 <p>The relevant scholarship is thin but pointed: Muhammad's analysis [<a href="#en-ref-21" class="cite">21</a>] of Earth-observation
 admissibility identifies exactly the vulnerability this addresses — that the path from
 primary data to analysed information "requires a degree of manipulation", and that
@@ -1122,7 +1130,7 @@ model with per-pixel validity; a real STAC provider written against the Copernic
 Space Ecosystem and Element 84 Earth Search; a deterministic simulator; five detectors
 (footprint, water, change, deformation, volume); cadastral and declaration cross-checks; the
 evidence manifest and ledger; the case state machine; the five-register dossier generator;
-chart and evidence-image rendering; a CLI; and <strong>49 tests, all passing</strong>.</p>
+chart and evidence-image rendering; a CLI; and <strong>60 tests, all passing</strong>.</p>
 <p>The core has <strong>no mandatory geospatial dependencies</strong>. numpy is required; scipy and
 scikit-image are used where present. GDAL, rasterio, shapely and pyproj are optional
 accelerators. A municipal environment agency with one laptop and no procurement budget can
@@ -1750,6 +1758,18 @@ accelerating crest outranks both — nothing else on the list can kill anyone.</
 <td><code>administrative_notice()</code> refuses otherwise</td>
 </tr>
 <tr>
+<td>Corroboration requires a second line of evidence</td>
+<td><code>CaseRegister.corroborate()</code> refuses evidence that reuses an input</td>
+</tr>
+<tr>
+<td>The response window is at least 30 days</td>
+<td><code>DueProcessError</code> on notification; the deadline is counted from the recorded notification</td>
+</tr>
+<tr>
+<td>A case and the ledger agree</td>
+<td><code>CaseIntegrityError</code> on load and on save</td>
+</tr>
+<tr>
 <td>A case cannot be reviewed while the response window is open</td>
 <td><code>DueProcessError</code> unless a response was recorded or the window expired</td>
 </tr>
@@ -1834,13 +1854,17 @@ checksum), algorithms (name, version, parameters, reference), outputs (name, val
 digest), assumptions, limitations, jurisdiction, evidential status, <code>prev_hash</code>,
 <code>manifest_hash</code>. Canonical JSON — sorted keys, no incidental whitespace — so one
 serialisation gives one hash.</p>
-<p><strong><code>Ledger</code></strong> — append-only JSONL, each entry carrying the hash of its predecessor.
+<p><strong><code>Ledger</code></strong> — append-only JSONL of manifests and case events, each entry carrying the hash of its
+predecessor.
 <code>verify_chain()</code> re-computes every hash and every link and returns a report rather than
 raising: a broken chain is a fact to be reported to whoever is responsible for the register,
 not an exception to be swallowed.</p>
 <p><strong><code>replay_recipe()</code></strong> emits the commands and inputs that reproduce a finding.</p>
-<p>For stronger guarantees than an internal chain provides, timestamp the ledger head with
-RFC 3161, or publish it periodically in an official gazette. This is a hash chain, not a
+<p><strong><code>CaseRegister.verify()</code></strong> adds a comparison of every case file with its last ledger entry.</p>
+<p><strong><code>Ledger.anchor()</code></strong> returns the entry count and head hash. An internal chain cannot reveal the
+loss of its newest entries; comparison with an anchor held elsewhere can. Leave it with the
+notified operator, timestamp it with RFC 3161, or publish it periodically in an official
+gazette. This is a hash chain, not a
 blockchain: public administration does not need distributed trust, it needs a record it can
 be held to.</p>
 <hr />
@@ -1994,7 +2018,7 @@ recognition in February 2025.</p>
   portfolio.py             the four-site demonstration
   dashboard.py             self-contained HTML build
   cli.py                   soma demo | ledger | case
-tests/                     49 tests; run with pytest or tests/run_tests.py
+tests/                     60 tests; run with pytest or tests/run_tests.py
 </code></pre>
 <h2 id="en-sec-4">4 Demonstration Transcript</h2>
 <p>Everything below was produced by running the delivered code on 19 August 2026 from a clean working directory. Nothing here is transcribed by hand: this section is generated by re-running each command and capturing its output.</p>
@@ -2068,8 +2092,13 @@ and re-verify:</p>
   ]
 }
 </code></pre>
-<p>The finding cannot be quietly rewritten. That property is what lets an operator prove
-the state's record has not been altered, and the state prove the same to a court.</p>
+<p>The finding cannot be quietly rewritten. Together with an anchor held outside the register
+(§2.9.5), that property is what lets an operator prove the state's record has not been altered,
+and the state prove the same to a court.</p>
+<p><em>Note of 29 December 2026.</em> The output above is from August. The ledger now also records case
+events, so the same demonstration yields more entries, and <code>verify</code> also reports the number of
+cases and whether an anchor was used. The August version did not detect the removal of the
+newest entries, nor edits to case files.</p>
 <h3 id="en-45-due-process-enforced-rather-than-promised">4.5 Due process, enforced rather than promised</h3>
 <pre><code>unnamed actor         -&gt; every transition must name a responsible person and their role; automated adva
 skipping notification -&gt; cannot move a case from corroborated to substantiated. Permitted: ['notified',
@@ -3242,10 +3271,12 @@ em um caso. Nunca o modelo sozinho no caminho até um ato.</p>
   exceção. O software não faz um caso avançar.</li>
 <li><strong>Nenhuma notificação a partir de um caso não corroborado.</strong> Uma detecção de sensor único
   não é base suficiente para um ato coercitivo, de modo que a máquina de estados não permite
-  uma.</li>
+  uma. A corroboração exige um segundo manifesto no livro-razão que não compartilhe nenhum
+  insumo com o primeiro. O software verifica isso; um servidor nomeado responde pela
+  independência efetiva das duas linhas de evidência.</li>
 <li><strong>Nenhuma revisão enquanto o prazo de manifestação estiver aberto.</strong> O caso não pode
   prosseguir até que a parte notificada tenha tido a chance de se manifestar ou o prazo
-  tenha expirado.</li>
+  tenha expirado. O prazo é de pelo menos 30 dias, contados da notificação registrada.</li>
 <li><strong>Nada é publicado antes da notificação</strong>, e um caso que foi notificado mas ainda não
   resolvido é visível ao notificado e a mais ninguém. Publicar uma alegação não resolvida
   impõe a sanção reputacional antes do procedimento que deveria decidi-la.</li>
@@ -3261,13 +3292,19 @@ as pessoas, o que é exatamente o motivo pelo qual vale a pena demonstrá-lo.</p
 hora, com hash), algoritmos (nomeados e versionados), cada parâmetro, saídas (com hash),
 premissas declaradas e limitações declaradas. O próprio manifesto é canonicalizado e recebe
 um hash, sendo anexado a um livro-razão JSONL encadeado por hash, no qual cada registro
-carrega o hash de seu predecessor. Apagar ou editar qualquer achado passado invalida, de
-forma detectável, todos os achados posteriores.</p>
+carrega o hash de seu predecessor. Toda alteração salva em um caso é encadeada da mesma forma,
+com o hash do arquivo do caso. Editar um registro, ou remover um do meio da cadeia, invalida, de
+forma detectável, todos os posteriores; um arquivo de caso que não corresponda mais ao seu
+último registro não é carregado.</p>
 <p>Isso é uma cadeia de hashes, não uma blockchain: sem consenso, sem tokens, sem nada
 distribuído. A administração pública não precisa de confiança distribuída; precisa de um
-registro pelo qual possa ser responsabilizada. Onde se queiram garantias mais fortes, a
-cabeça do livro-razão pode receber carimbo de tempo conforme a RFC 3161, ou ser publicada
-periodicamente em diário oficial — que é como a prática notarial resolve isso há um século.</p>
+registro pelo qual possa ser responsabilizada. A cadeia tem um limite que precisa ser dito: ela
+não mostra que seus registros mais recentes foram cortados, nem que o acervo inteiro foi
+reescrito. Para isso é preciso uma âncora, isto é, o número de registros e o hash do topo em
+determinado momento, guardados por alguém de fora. <code>soma ledger anchor</code> a emite e
+<code>soma ledger verify --anchor</code> faz a conferência. A âncora pode ficar com o operador notificado,
+receber carimbo de tempo conforme a RFC 3161, ou ser publicada periodicamente em diário oficial
+— que é como a prática notarial resolve isso há um século.</p>
 <p>A literatura acadêmica relevante é escassa, mas certeira: a análise de Muhammad [<a href="#pt-ref-21" class="cite">21</a>] sobre a
 admissibilidade de dados de observação da Terra identifica exatamente a vulnerabilidade aqui
 endereçada — que o caminho do dado primário até a informação analisada "requer certo grau de
@@ -3298,7 +3335,7 @@ real, escrito contra o Copernicus Data Space Ecosystem e o Earth Search da Eleme
 simulador determinístico; cinco detectores (área antropizada, água, mudança, deformação,
 volume); cruzamentos cadastral e de declarações; o manifesto de evidência e o livro-razão; a
 máquina de estados dos casos; o gerador de dossiês nos cinco registros; renderização de
-gráficos e imagens de evidência; uma CLI; e <strong>49 testes, todos passando</strong>.</p>
+gráficos e imagens de evidência; uma CLI; e <strong>60 testes, todos passando</strong>.</p>
 <p>O núcleo <strong>não tem dependências geoespaciais obrigatórias</strong>. numpy é exigido; scipy e
 scikit-image são usados quando presentes. GDAL, rasterio, shapely e pyproj são aceleradores
 opcionais. Uma secretaria municipal de meio ambiente, com um único notebook e sem orçamento
@@ -3943,6 +3980,18 @@ lícita, e uma crista em aceleração supera ambos — nada mais na lista pode m
 <td><code>administrative_notice()</code> recusa caso contrário</td>
 </tr>
 <tr>
+<td>A corroboração exige uma segunda linha de evidência</td>
+<td><code>CaseRegister.corroborate()</code> recusa evidência que reutilize um insumo</td>
+</tr>
+<tr>
+<td>A janela de resposta é de pelo menos 30 dias</td>
+<td><code>DueProcessError</code> na notificação; o prazo conta da notificação registrada</td>
+</tr>
+<tr>
+<td>O caso e o livro-razão concordam</td>
+<td><code>CaseIntegrityError</code> ao carregar e ao salvar</td>
+</tr>
+<tr>
 <td>Um caso não pode ser revisado enquanto a janela de resposta estiver aberta</td>
 <td><code>DueProcessError</code>, a menos que uma resposta tenha sido registrada ou a janela tenha expirado</td>
 </tr>
@@ -4029,13 +4078,17 @@ licença, checksum), algoritmos (nome, versão, parâmetros, referência), saíd
 unidades, digest), pressupostos, limitações, jurisdição, status probatório, <code>prev_hash</code>,
 <code>manifest_hash</code>. JSON canônico — chaves ordenadas, sem espaços em branco incidentais — de modo
 que uma única serialização produz um único hash.</p>
-<p><strong><code>Ledger</code></strong> — JSONL apenas para acréscimo (append-only), cada entrada carregando o hash de sua
-predecessora. <code>verify_chain()</code> recalcula todo hash e todo elo e devolve um relatório em vez de
+<p><strong><code>Ledger</code></strong> — JSONL apenas para acréscimo (append-only), com manifestos e eventos de caso, cada
+entrada carregando o hash de sua predecessora. <code>verify_chain()</code> recalcula todo hash e todo elo e devolve um relatório em vez de
 lançar exceção: uma cadeia quebrada é um fato a ser relatado a quem é responsável pelo registro,
 não uma exceção a ser engolida.</p>
 <p><strong><code>replay_recipe()</code></strong> emite os comandos e insumos que reproduzem um achado.</p>
-<p>Para garantias mais fortes do que uma cadeia interna oferece, carimbar o topo do livro-razão com
-RFC 3161, ou publicá-lo periodicamente em um diário oficial. Isto é uma cadeia de hash, não uma
+<p><strong><code>CaseRegister.verify()</code></strong> acrescenta a comparação de cada arquivo de caso com seu último registro
+no livro-razão.</p>
+<p><strong><code>Ledger.anchor()</code></strong> devolve o número de registros e o hash do topo. Uma cadeia interna não revela
+a perda de seus registros mais recentes; a comparação com uma âncora guardada fora dela, sim.
+Deixá-la com o operador notificado, carimbá-la com RFC 3161, ou publicá-la periodicamente em um
+diário oficial. Isto é uma cadeia de hash, não uma
 blockchain: a administração pública não precisa de confiança distribuída, precisa de um
 registro pelo qual possa ser responsabilizada.</p>
 <hr />
@@ -4191,7 +4244,7 @@ do QGIS em fevereiro de 2025.</p>
   portfolio.py             the four-site demonstration
   dashboard.py             self-contained HTML build
   cli.py                   soma demo | ledger | case
-tests/                     49 tests; run with pytest or tests/run_tests.py
+tests/                     60 tests; run with pytest or tests/run_tests.py
 </code></pre>
 <h2 id="pt-sec-4">4 Transcrição da Demonstração</h2>
 <p>Tudo abaixo foi produzido executando o código entregue em 19 de agosto de 2026, a partir de um diretório de trabalho limpo. Nada aqui foi transcrito à mão: esta seção é gerada reexecutando cada comando e capturando sua saída.</p>
@@ -4266,9 +4319,13 @@ e verifique novamente:</p>
   ]
 }
 </code></pre>
-<p>O achado não pode ser silenciosamente reescrito. Essa propriedade é o que permite a um
-operador provar que o registro do Estado não foi alterado, e ao Estado provar o mesmo perante
-um tribunal.</p>
+<p>O achado não pode ser silenciosamente reescrito. Com uma âncora guardada fora do acervo
+(§2.9.5), essa propriedade é o que permite a um operador provar que o registro do Estado não foi
+alterado, e ao Estado provar o mesmo perante um tribunal.</p>
+<p><em>Nota de 29 de dezembro de 2026.</em> A saída acima é de agosto. O livro-razão agora registra também
+eventos de caso, de modo que a mesma demonstração gera mais registros, e <code>verify</code> informa ainda o
+número de casos e se uma âncora foi usada. A versão de agosto não detectava a remoção dos
+registros mais recentes, nem alterações nos arquivos de caso.</p>
 <h3 id="pt-45-devido-processo-aplicado-em-vez-de-prometido">4.5 Devido processo, aplicado em vez de prometido</h3>
 <pre><code>unnamed actor         -&gt; every transition must name a responsible person and their role; automated adva
 skipping notification -&gt; cannot move a case from corroborated to substantiated. Permitted: ['notified',

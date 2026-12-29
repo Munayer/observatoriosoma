@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from soma.cases import (Case, CaseRegister, CaseState, DueProcessError,
+from soma.cases import (Case, CaseIntegrityError, CaseRegister, CaseState, DueProcessError,
                            PublicationState, Response)
 from soma.crosscheck import cadastre as cad
 from soma.crosscheck.declaration import (Declaration, build_peer_stat,
@@ -89,6 +89,7 @@ def test_canonical_hash_is_key_order_independent():
 # --------------------------------------------------------------------------
 
 def _case(**kw) -> Case:
+    kw.setdefault("corroboration", [{"manifest_id": "MNV-X", "basis": "elevation"}])
     return Case(
         case_id="CASE-TEST-1", site_id="S1", title_id="T1", holder="Holder",
         opened=datetime.now(timezone.utc).isoformat(), question="q", **kw
@@ -123,7 +124,9 @@ def test_review_is_allowed_once_the_window_has_expired():
     c.advance(CaseState.SCREENED, "A", "analyst")
     c.advance(CaseState.CORROBORATED, "B", "officer")
     c.advance(CaseState.NOTIFIED, "C", "official")
-    c.response_due = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    past = datetime.now(timezone.utc) - timedelta(days=31)
+    c.history[-1].at_utc = past.isoformat()
+    c.response_due = (past + timedelta(days=30)).isoformat()
     c.advance(CaseState.REVIEWED, "C", "official")
     assert c.state is CaseState.REVIEWED
 
@@ -171,6 +174,176 @@ def test_case_register_round_trip():
         again = reg.load(c.case_id)
         assert again.state is CaseState.SCREENED
         assert again.manifests == c.manifests
+
+
+# --------------------------------------------------------------------------
+# The ledger covers cases, and an anchor covers the ledger's tail
+# --------------------------------------------------------------------------
+
+def _second(site="S1", identifier="DEM-1"):
+    m = EvidenceManifest.create(site, "second line")
+    m.add_dataset(identifier, "elevation archive", "open")
+    m.add_output("volume", 10.0, "m3")
+    return m
+
+
+def _notified(reg) -> Case:
+    c = reg.open_case("S1", "T1", "Holder", "q", _manifest())
+    c.advance(CaseState.SCREENED, "A", "analyst")
+    reg.corroborate(c, _second(), "elevation", "B", "officer")
+    c.advance(CaseState.NOTIFIED, "C", "official")
+    reg.save(c)
+    return c
+
+
+def _rewrite(reg, case, **changes):
+    p = reg.root / f"{case.case_id}.json"
+    p.write_text(json.dumps({**json.loads(p.read_text()), **changes}))
+
+
+def test_an_untouched_register_verifies():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        c = _notified(reg)
+        assert reg.verify()["intact"]
+        assert reg.verify(reg.ledger.anchor())["intact"]
+        assert reg.load(c.case_id).to_dict() == c.to_dict()
+
+
+def test_an_anchor_reveals_a_removed_tail():
+    with tempfile.TemporaryDirectory() as tmp:
+        led = Ledger(Path(tmp) / "ledger.jsonl")
+        for i in range(3):
+            led.append(_manifest(f"S{i}", "q"))
+        anchor = led.anchor()
+        lines = led.path.read_text().splitlines()
+        led.path.write_text("\n".join(lines[:2]) + "\n")
+        alone = led.verify_chain()
+        assert alone["intact"] and not alone["anchored"]     # the limit of a bare chain
+        assert not led.verify_chain(anchor)["intact"]
+
+
+def test_an_anchor_reveals_a_rewritten_ledger_and_allows_growth():
+    with tempfile.TemporaryDirectory() as tmp:
+        led = Ledger(Path(tmp) / "ledger.jsonl")
+        led.append(_manifest("S1", "q"))
+        anchor = led.anchor()
+        led.append(_manifest("S2", "q"))
+        assert led.verify_chain(anchor)["intact"]
+        led.path.unlink()
+        led.append(_manifest("S1", "another story"))
+        led.append(_manifest("S2", "q"))
+        assert led.verify_chain()["intact"]
+        assert not led.verify_chain(anchor)["intact"]
+
+
+def test_a_malformed_anchor_or_ledger_is_a_problem_not_a_pass():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        _notified(reg)
+        for bad in ({}, {"entries": "1", "head": "x"}, {"entries": True, "head": "x"},
+                    {"entries": -1, "head": "x"}):
+            assert not reg.verify(bad)["intact"]
+        with reg.ledger.path.open("a") as fh:
+            fh.write("{broken\n")
+        assert not reg.verify()["intact"]
+
+
+def test_cutting_the_last_case_event_is_detected_without_an_anchor():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        _notified(reg)
+        lines = reg.ledger.path.read_text().splitlines()
+        reg.ledger.path.write_text("\n".join(lines[:-1]) + "\n")
+        assert reg.ledger.verify_chain()["intact"]
+        assert not reg.verify()["intact"]
+
+
+def test_an_edited_case_file_is_detected_and_does_not_load():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        c = _notified(reg)
+        _rewrite(reg, c, state="substantiated", publication="public_full", history=[])
+        assert not reg.verify()["intact"]
+        with pytest.raises(CaseIntegrityError):
+            reg.load(c.case_id)
+
+
+def test_missing_and_unrecorded_case_files_are_detected():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        c = _notified(reg)
+        p = reg.root / f"{c.case_id}.json"
+        p.rename(reg.root / "CASE-OTHER.json")
+        assert len(reg.verify()["problems"]) == 2
+
+
+def test_saving_cannot_rewrite_history_or_invent_a_state():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        c = _notified(reg)
+        c.history[0].actor = "someone else"
+        with pytest.raises(CaseIntegrityError):
+            reg.save(c)
+        c = reg.load(c.case_id)
+        c.state = CaseState.SUBSTANTIATED
+        with pytest.raises(CaseIntegrityError):
+            reg.save(c)
+        assert reg.verify()["intact"]
+
+
+def test_corroboration_requires_independent_evidence():
+    with pytest.raises(DueProcessError):
+        c = _case(corroboration=[])
+        c.advance(CaseState.SCREENED, "A", "analyst")
+        c.advance(CaseState.CORROBORATED, "B", "officer")
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        first = _manifest()
+        first.add_dataset("SCENE-1", "archive", "open")
+        c = reg.open_case("S1", "T1", "Holder", "q", first)
+        c.advance(CaseState.SCREENED, "A", "analyst")
+        reg.save(c)
+        before = len(reg.ledger.entries())
+        same = EvidenceManifest.create("S1", "again")
+        same.add_dataset("SCENE-1", "archive", "open")
+        same.add_output("area", 1.0, "ha")
+        empty = EvidenceManifest.create("S1", "empty")
+        for m, basis, who in ((same, "elevation", "B"), (empty, "elevation", "B"),
+                              (_second("S2"), "elevation", "B"), (_second(), "a hunch", "B"),
+                              (_second(), "elevation", "")):
+            with pytest.raises(DueProcessError):
+                reg.corroborate(c, m, basis, who, "officer")
+        assert len(reg.ledger.entries()) == before and c.state is CaseState.SCREENED
+        reg.corroborate(c, _second(), "elevation", "B", "officer")
+        assert c.state is CaseState.CORROBORATED and len(c.manifests) == 2
+
+
+def test_a_claimed_corroboration_must_be_in_the_ledger():
+    with tempfile.TemporaryDirectory() as tmp:
+        reg = CaseRegister(tmp)
+        c = reg.open_case("S1", "T1", "Holder", "q", _manifest())
+        c.advance(CaseState.SCREENED, "A", "analyst")
+        c.corroboration = [{"manifest_id": "MNV-INVENTED", "basis": "radar"}]
+        c.advance(CaseState.CORROBORATED, "B", "officer")
+        with pytest.raises(CaseIntegrityError):
+            reg.save(c)
+
+
+def test_the_response_window_cannot_be_shortened():
+    for days in (0, 29, -5, None, 30.5):
+        c = _case(response_window_days=days)
+        c.advance(CaseState.SCREENED, "A", "analyst")
+        c.advance(CaseState.CORROBORATED, "B", "officer")
+        with pytest.raises(DueProcessError):
+            c.advance(CaseState.NOTIFIED, "C", "official")
+    c = _case()
+    c.advance(CaseState.SCREENED, "A", "analyst")
+    c.advance(CaseState.CORROBORATED, "B", "officer")
+    c.advance(CaseState.NOTIFIED, "C", "official")
+    c.response_due = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+    with pytest.raises(DueProcessError):
+        c.advance(CaseState.REVIEWED, "C", "official")
 
 
 # --------------------------------------------------------------------------

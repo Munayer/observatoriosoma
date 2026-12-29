@@ -6,25 +6,28 @@ The claim this library makes about its own outputs is narrow and testable:
     the same inputs, run the same code at the same version with the same
     parameters, and get the same numbers.
 
-Everything here exists to make that sentence true. Three mechanisms:
+Everything here exists to make that sentence true. Four mechanisms:
 
   * **The manifest.** Inputs (identified, sourced, timestamped, hashed),
     algorithms (named and versioned), parameters (all of them), outputs
     (hashed). Canonicalised and hashed itself.
   * **The ledger.** An append-only JSONL file in which each entry carries the
-    hash of the previous entry. Altering or removing a past finding breaks the
-    chain, and the break is detectable by anyone holding a later entry — which
-    in practice means the operator who received a notice can prove the state's
-    record has not been rewritten, and the state can prove the same to a court.
+    hash of the previous entry. Findings and every saved change to a case are
+    entries. Altering one, or removing one from the middle, breaks the chain.
+  * **The anchor.** A chain cannot show that its *newest* entries were cut off,
+    or that the whole file was rewritten: what remains is still a valid chain.
+    ``Ledger.anchor`` gives the entry count and head hash at a moment. Kept by
+    someone else — the notified operator, a court, an official gazette — it
+    proves that everything up to that moment is still there, unaltered.
   * **Re-execution.** ``replay_recipe`` emits the exact commands that reproduce
     a finding.
 
 This is a modest, standard construction — a hash chain, not a blockchain, with
 no consensus, no tokens and no distributed anything. Public administration does
-not need distributed trust; it needs a record it can be held to. If stronger
-guarantees are wanted, the ledger head can be timestamped with RFC 3161 or
-published periodically in an official gazette, which is how notarial practice
-has solved this for a century.
+not need distributed trust; it needs a record it can be held to. The anchor can
+be timestamped with RFC 3161 or published periodically in an official gazette,
+which is how notarial practice has solved this for a century. Nothing here does
+that automatically: an anchor that never leaves the building proves nothing.
 """
 
 from __future__ import annotations
@@ -181,8 +184,19 @@ class EvidenceManifest:
         return d
 
 
+HASH_FIELDS = ("manifest_hash", "entry_hash")   # sealed manifests, case events
+
+
+def _stored_hash(entry: dict) -> str:
+    return next((entry[k] for k in HASH_FIELDS if k in entry), "")
+
+
+def _label(entry: dict) -> str:
+    return str(entry.get("manifest_id") or entry.get("event_id"))
+
+
 class Ledger:
-    """Append-only, hash-chained record of every sealed manifest."""
+    """Append-only, hash-chained record of sealed manifests and case events."""
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
@@ -196,7 +210,7 @@ class Ledger:
             for line in fh:
                 line = line.strip()
                 if line:
-                    last = json.loads(line)["manifest_hash"]
+                    last = _stored_hash(json.loads(line))
         return last
 
     def append(self, manifest: EvidenceManifest) -> EvidenceManifest:
@@ -205,6 +219,27 @@ class Ledger:
         with self.path.open("a", encoding="utf-8") as fh:
             fh.write(canonical_json(manifest.to_dict()) + "\n")
         return manifest
+
+    def append_event(self, body: Dict[str, Any]) -> dict:
+        """Chain a record that is not a manifest (see ``CaseRegister.save``)."""
+        entry = {**body, "record": "case_event", "prev_hash": self.head()}
+        entry["event_id"] = f"EVT-{sha256_of(entry)[:16]}"
+        entry["entry_hash"] = sha256_of(entry)
+        with self.path.open("a", encoding="utf-8") as fh:
+            fh.write(canonical_json(entry) + "\n")
+        return entry
+
+    def anchor(self) -> Dict[str, Any]:
+        """The receipt to leave with a third party. Useless if kept only here."""
+        report = self.verify_chain()
+        if not report["intact"]:
+            raise ValueError("refusing to anchor a broken chain: "
+                             + "; ".join(report["problems"]))
+        return {
+            "entries": report["entries"],
+            "head": report["head"],
+            "issued_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
 
     def entries(self) -> List[dict]:
         if not self.path.exists():
@@ -217,36 +252,64 @@ class Ledger:
                     out.append(json.loads(line))
         return out
 
-    def verify_chain(self) -> Dict[str, Any]:
-        """Check every link. Returns a report, never raises.
+    def verify_chain(self, anchor: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Check every link. Returns a report, never raises on a damaged ledger.
+
+        With an ``anchor`` issued earlier, also checks that the ledger still
+        holds everything it held then. Without one, the removal of the newest
+        entries cannot be excluded, and the report says so (``anchored``).
 
         A broken chain is a fact to be reported to whoever is responsible for
         the register, not an exception to be swallowed.
         """
-        entries = self.entries()
         problems: List[str] = []
+        try:
+            entries = self.entries()
+            if not all(isinstance(e, dict) for e in entries):
+                raise ValueError("an entry is not a JSON object")
+        except ValueError as e:
+            entries = []
+            problems.append(f"the ledger file is not readable: {e}")
         prev = GENESIS
         for i, e in enumerate(entries):
             if e.get("prev_hash") != prev:
                 problems.append(
-                    f"entry {i} ({e.get('manifest_id')}) claims prev_hash "
+                    f"entry {i} ({_label(e)}) claims prev_hash "
                     f"{e.get('prev_hash')!r}, expected {prev!r}"
                 )
             body = dict(e)
-            body.pop("manifest_hash", None)
+            stored = _stored_hash(e)
+            body.pop("entry_hash" if "manifest_hash" not in e else "manifest_hash", None)
             recomputed = sha256_of(body)
-            if recomputed != e.get("manifest_hash"):
+            if recomputed != stored:
                 problems.append(
-                    f"entry {i} ({e.get('manifest_id')}) hash mismatch: stored "
-                    f"{e.get('manifest_hash')}, recomputed {recomputed}"
+                    f"entry {i} ({_label(e)}) hash mismatch: stored "
+                    f"{stored}, recomputed {recomputed}"
                 )
-            prev = e.get("manifest_hash", prev)
+            prev = stored or prev
+        if anchor is not None:
+            problems += self._check_anchor(entries, anchor)
         return {
             "entries": len(entries),
             "intact": not problems,
+            "anchored": anchor is not None,
             "head": prev,
             "problems": problems,
         }
+
+    @staticmethod
+    def _check_anchor(entries: List[dict], anchor: Dict[str, Any]) -> List[str]:
+        n, head = anchor.get("entries"), anchor.get("head")
+        if type(n) is not int or n < 0 or not isinstance(head, str):
+            return ["the anchor is malformed: it needs 'entries' and 'head'"]
+        if len(entries) < n:
+            return [f"the anchor records {n} entries and the ledger holds "
+                    f"{len(entries)}: entries have been removed"]
+        found = _stored_hash(entries[n - 1]) if n else GENESIS
+        if found != head:
+            return [f"entry {n - 1} has hash {found}, the anchor records {head}: "
+                    "the ledger has been rewritten since the anchor was issued"]
+        return []
 
 
 def replay_recipe(manifest: EvidenceManifest) -> str:
